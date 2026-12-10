@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a3890">
+<meta name="description" content="Interactive Klang Valley rail map with station search and route planner.">
+<title>Laluan KL · Klang Valley Rail Map</title>
+<meta name="claude:search" content="An interactive schematic rail map of the Klang Valley (Kuala Lumpur) network with LRT, MRT, KTM Komuter, ERL, monorail and BRT lines in their official colours. Search for a station, tap stations for line and interchange details, highlight lines, and plan journeys by fastest time, fewest stops or fewest changes. Works like a metro route planner and pan-and-zoom subway map.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="app">
+ <aside id="panel">
+  <div class="hdr"><h1>Laluan KL</h1><p>Klang Valley Integrated Rail Map</p><button class="sheetbtn" id="sheetBtn" aria-label="Expand or collapse panel">Hide</button></div>
+  <div class="body" id="pbody">
+   <div class="field" id="searchF"><span class="ic search"></span><input id="q" placeholder="Search station…" autocomplete="off" spellcheck="false" aria-label="Search station"><button class="clr" aria-label="Clear">×</button><div class="ac"></div></div>
+   <div class="tabs" role="tablist"><button data-t="route" class="on">Route</button><button data-t="lines">Lines</button><button data-t="info">Station</button></div>
+   <section id="t-route">
+    <div class="route-in">
+     <div class="field" id="fromF"><span class="ic from"></span><input id="from" placeholder="From" autocomplete="off" spellcheck="false" aria-label="From station"><button class="clr" aria-label="Clear">×</button><div class="ac"></div></div>
+     <div class="field" id="toF"><span class="ic to"></span><input id="to" placeholder="To" autocomplete="off" spellcheck="false" aria-label="To station"><button class="clr" aria-label="Clear">×</button><div class="ac"></div></div>
+     <button class="swap" id="swap" title="Swap" aria-label="Swap from and to">⇅</button>
+    </div>
+    <div id="routeOut"><p class="hint">Choose a start and destination, or tap any station on the map and pick <b>From here</b> / <b>To here</b>.</p></div>
+   </section>
+   <section id="t-lines" hidden>
+    <p class="hint" style="margin-top:0">Tap lines to highlight them on the map.</p>
+    <div id="lineList"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sec" id="clearLines">Show all lines</button></div>
+   </section>
+   <section id="t-info" hidden><div id="info"><p class="hint">Tap a station on the map or search for one to see its lines and connections.</p></div></section>
+   <div class="foot">Unofficial interactive map for personal use, drawn from the Klang Valley Integrated Transit Map (June 2026). Journey times are rough estimates (about 2–4 min per stop, 5 min per interchange) and do not reflect timetables or service disruptions.</div>
+  </div>
+ </aside>
+ <main id="mapwrap">
+  <svg id="map" xmlns="http://www.w3.org/2000/svg" aria-label="Rail map">
+   <g id="vp"><g id="base">/*BASE*/</g><rect id="veil" x="0" y="200" width="1200" height="1300" fill="#fff" opacity="0" pointer-events="none"/><g id="ov"></g><g id="lbl"></g></g>
+  </svg>
+  <div id="tip"></div>
+  <div class="ctrls"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit map" style="font-size:17px">⤢</button></div>
+  <div class="legend"><span><i style="width:14px;height:14px;border-radius:50%;background:#2a3890;color:#fff;font-size:9px;text-align:center;line-height:14px;font-style:normal;font-weight:700">P</i>Park &amp; Ride</span><span><i style="width:18px;height:4px;background:#adadad"></i>Linked interchange</span></div>
+ </main>
+</div>
+<script>/*DATA*/</script>
+<script>/*JS*/</script>
+</body>
+</html>

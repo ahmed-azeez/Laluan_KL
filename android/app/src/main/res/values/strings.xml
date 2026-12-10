@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Laluan KL</string>
+    <string name="title_activity_main">Laluan KL</string>
+    <string name="package_name">my.laluankl.app</string>
+    <string name="custom_url_scheme">my.laluankl.app</string>
+</resources>

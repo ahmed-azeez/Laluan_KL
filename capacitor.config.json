@@ -1,0 +1,6 @@
+{
+  "appId": "my.laluankl.app",
+  "appName": "Laluan KL",
+  "webDir": "web",
+  "android": { "backgroundColor": "#ffffff" }
+}

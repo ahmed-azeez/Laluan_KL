@@ -1,0 +1,16 @@
+{
+  "name": "laluan-kl",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive Klang Valley rail map with station search and route planner",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}
