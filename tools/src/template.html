@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2a3890">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Laluan KL">
+<meta name="format-detection" content="telephone=no">
 <meta name="description" content="Interactive Klang Valley rail map with station search and route planner.">
 <title>Laluan KL · Klang Valley Rail Map</title>
 <meta name="claude:search" content="An interactive schematic rail map of the Klang Valley (Kuala Lumpur) network with LRT, MRT, KTM Komuter, ERL, monorail and BRT lines in their official colours. Search for a station, tap stations for line and interchange details, highlight lines, and plan journeys by fastest time, fewest stops or fewest changes. Works like a metro route planner and pan-and-zoom subway map.">
@@ -15,35 +20,65 @@
 <body>
 <div id="app">
  <aside id="panel">
-  <div class="hdr"><h1>Laluan KL</h1><p>Klang Valley Integrated Rail Map</p><button class="sheetbtn" id="sheetBtn" aria-label="Expand or collapse panel">Hide</button></div>
+  <div class="hdr"><h1 id="hdrTitle">Laluan KL</h1><p id="hdrSub">Klang Valley Integrated Rail Map</p><button class="sheetbtn" id="sheetBtn" aria-label="Expand or collapse panel"><svg viewBox="0 0 24 24"><path d="M6 9l6 6l6-6"/></svg></button></div>
   <div class="body" id="pbody">
-   <div class="field" id="searchF"><span class="ic search"></span><input id="q" placeholder="Search station…" autocomplete="off" spellcheck="false" aria-label="Search station"><button class="clr" aria-label="Clear">×</button><div class="ac"></div></div>
-   <div class="tabs" role="tablist"><button data-t="route" class="on">Route</button><button data-t="lines">Lines</button><button data-t="info">Station</button></div>
-   <section id="t-route">
+   <section id="t-route" hidden>
     <div class="route-in">
      <div class="field" id="fromF"><span class="ic from"></span><input id="from" placeholder="From" autocomplete="off" spellcheck="false" aria-label="From station"><button class="clr" aria-label="Clear">×</button><div class="ac"></div></div>
      <div class="field" id="toF"><span class="ic to"></span><input id="to" placeholder="To" autocomplete="off" spellcheck="false" aria-label="To station"><button class="clr" aria-label="Clear">×</button><div class="ac"></div></div>
      <button class="swap" id="swap" title="Swap" aria-label="Swap from and to">⇅</button>
     </div>
+    <button class="btn sec gpsbtn" id="fromMe"><span class="gpsic"></span>Start from nearest station</button>
     <div id="routeOut"><p class="hint">Choose a start and destination, or tap any station on the map and pick <b>From here</b> / <b>To here</b>.</p></div>
    </section>
+   <section id="t-stations" hidden>
+    <div class="field" id="searchF"><span class="ic search"></span><input id="q" placeholder="Search station…" autocomplete="off" spellcheck="false" aria-label="Search station"><button class="clr" aria-label="Clear">×</button><div class="ac"></div></div>
+    <div id="info"></div>
+    <div id="nearList"></div>
+    <h3 class="sub">All stations</h3>
+    <div id="allList"></div>
+   </section>
+   <section id="t-map" hidden><div id="meCard"></div></section>
    <section id="t-lines" hidden>
     <p class="hint" style="margin-top:0">Tap lines to highlight them on the map.</p>
     <div id="lineList"></div>
     <div class="row" style="margin-top:8px"><button class="btn sec" id="clearLines">Show all lines</button></div>
    </section>
-   <section id="t-info" hidden><div id="info"><p class="hint">Tap a station on the map or search for one to see its lines and connections.</p></div></section>
-   <div class="foot">Unofficial interactive map for personal use, drawn from the Klang Valley Integrated Transit Map (June 2026). Journey times are rough estimates (about 2–4 min per stop, 5 min per interchange) and do not reflect timetables or service disruptions.</div>
+   <section id="t-settings" hidden>
+    <div class="card"><h3>Location</h3>
+     <label class="sw-row"><span>Show my location<small>Uses GPS to place you on the map and find the nearest station</small></span><input type="checkbox" id="setGps"><i></i></label>
+     <label class="sw-row"><span>Follow me<small>Keep the map centred on your position as you move</small></span><input type="checkbox" id="setFollow"><i></i></label>
+     <p class="muted" id="gpsState"></p>
+    </div>
+    <div class="card"><h3>Route planner</h3>
+     <p class="muted" style="margin:0 0 8px">Default preference</p>
+     <div class="seg" id="setMode"><button data-m="fast">Fastest</button><button data-m="stops">Fewest stops</button><button data-m="xfer">Fewest changes</button></div>
+    </div>
+    <div class="card"><h3>Map</h3>
+     <label class="sw-row"><span>Show legend<small>Park &amp; Ride and linked interchange key (large screens)</small></span><input type="checkbox" id="setLegend"><i></i></label>
+     <div class="row" style="margin-top:6px"><button class="btn sec" id="setFit">Reset map view</button><button class="btn sec" id="setClear">Clear route &amp; highlights</button></div>
+    </div>
+    <div class="card"><h3>About</h3>
+     <div class="kv"><span>Version</span><b id="appVer">web</b></div>
+     <div class="foot" style="margin-top:8px;border:0;padding:0">Unofficial interactive map for personal use, drawn from the Klang Valley Integrated Transit Map (June 2026). Journey times are rough estimates (about 2–4 min per stop, 5 min per interchange) and do not reflect timetables or service disruptions. Station locations for GPS come from open data (OpenStreetMap contributors via the MIT-licensed Metro Memory project, and Prasarana GTFS for BRT); your position never leaves your phone.</div>
+    </div>
+   </section>
   </div>
  </aside>
  <main id="mapwrap">
   <svg id="map" xmlns="http://www.w3.org/2000/svg" aria-label="Rail map">
-   <g id="vp"><g id="base">/*BASE*/</g><rect id="veil" x="0" y="200" width="1200" height="1300" fill="#fff" opacity="0" pointer-events="none"/><g id="ov"></g><g id="lbl"></g></g>
+   <g id="vp"><g id="base">/*BASE*/</g><rect id="veil" x="0" y="200" width="1200" height="1300" fill="#fff" opacity="0" pointer-events="none"/><g id="ov"></g><g id="lbl"></g><g id="me"></g></g>
   </svg>
   <div id="tip"></div>
-  <div class="ctrls"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit map" style="font-size:17px">⤢</button></div>
+  <div id="pick" hidden></div>
+  <div class="ctrls"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit map" style="font-size:17px">⤢</button><button id="locate" aria-label="Show my location"><span class="gpsic"></span></button></div>
   <div class="legend"><span><i style="width:14px;height:14px;border-radius:50%;background:#2a3890;color:#fff;font-size:9px;text-align:center;line-height:14px;font-style:normal;font-weight:700">P</i>Park &amp; Ride</span><span><i style="width:18px;height:4px;background:#adadad"></i>Linked interchange</span></div>
  </main>
+ <nav id="nav" aria-label="Main">
+  <svg class="navbg" aria-hidden="true"><defs><linearGradient id="navg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3890"/><stop offset="1" stop-color="#1d2768"/></linearGradient></defs><path id="navpath" fill="url(#navg)"/></svg>
+  <div class="bubble" id="bubble"><svg viewBox="0 0 24 24" id="bubbleIc"></svg></div>
+  <div class="navrow" id="navrow" role="tablist"></div>
+ </nav>
 </div>
 <script>/*DATA*/</script>
 <script>/*JS*/</script>

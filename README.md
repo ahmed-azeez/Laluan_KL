@@ -32,3 +32,8 @@ Pushing to `main` runs two workflows: **Deploy website** (GitHub Pages) and **Bu
 
 ### Stable APK signing (optional)
 Without signing secrets the APK is signed with a temporary debug key: it installs, but each new build must replace the old one by uninstalling first. To sign every build with the same key, add these repository secrets: `ANDROID_KEYSTORE_BASE64` (base64 of the `.jks` file), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+
+## Navigation and location
+
+- Bottom navigation (right to left): Route, Stations, Map (home), Lines, Settings. The Android back button returns to Map, then exits.
+- GPS: Capacitor Geolocation on Android (fine/coarse location permissions), browser geolocation on the web. Your position is projected onto the schematic map from real station coordinates (`tools/pipeline/geo.json`, OpenStreetMap-derived data from the MIT-licensed Metro Memory project; BRT from Prasarana GTFS). Location never leaves the device.
