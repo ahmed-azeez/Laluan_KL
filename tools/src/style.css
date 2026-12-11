@@ -13,6 +13,13 @@ button{font:inherit;cursor:pointer}
 .hdr h1{margin:0;font-size:24px;letter-spacing:.2px;font-weight:600;position:relative;z-index:1}
 .hdr p{margin:2px 0 0;font-size:13px;opacity:.85;position:relative;z-index:1}
 .hdr .sheetbtn{display:none}
+#pick{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(420px,calc(100% - 20px));z-index:8;background:#fff;border-radius:16px;box-shadow:0 8px 28px rgba(20,30,70,.22);padding:12px;animation:pkin .22s ease-out}
+#pick[hidden]{display:none}
+@keyframes pkin{from{opacity:0;margin-bottom:-10px}}
+#pick .pk-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#pick .pk-n{flex:1;min-width:0}#pick .pk-n b{display:block;font-size:16px}#pick .pk-n small{color:var(--mut);font-size:12px}
+#pick .pk-x{border:0;background:var(--bg);border-radius:50%;width:30px;height:30px;font-size:18px;color:var(--mut);flex:none}
+#pick .row .btn{flex:1;height:38px;padding:0 8px}
 .body{flex:1;overflow:auto;padding:14px 16px 24px}
 .field{position:relative;margin-bottom:10px}
 .field input{width:100%;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 40px 0 38px;font:inherit;font-size:15px;background:var(--bg);outline:none;color:var(--ink)}
@@ -119,17 +126,18 @@ body.nolegend .legend{display:none}
  #app{display:block}
  #mapwrap{position:absolute;inset:0}
  #nav{position:absolute;left:0;right:0;width:auto}
- #panel{position:absolute;left:0;right:0;bottom:var(--navh);padding-bottom:calc(var(--navtop) + 4px);width:auto;height:auto;max-height:calc(64vh - var(--navh));border-right:0;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(20,30,70,.16);transition:max-height .25s}
- #panel.min{max-height:calc(64px + var(--navtop))}
- #panel.min .body{display:none}
+ #panel{position:absolute;left:0;right:0;bottom:var(--navh);padding-bottom:0;width:auto;height:60vh;max-height:none;border-right:0;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(20,30,70,.16);will-change:transform;overflow:hidden}
+ #panel.anim{transition:transform .34s cubic-bezier(.22,.9,.3,1)}
  #panel.off{display:none}
  #panel.compact .hdr{display:none}
- #panel.compact{border-radius:18px 18px 0 0}
- .hdr{padding:10px 16px 10px;border-radius:18px 18px 0 0}
- .hdr:after{width:120px;height:120px;top:-60px;right:-40px}
- .hdr h1{font-size:18px}.hdr p{font-size:11.5px}
- .hdr .sheetbtn{display:block;position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:2;border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:9px;height:30px;padding:0 10px;font-size:13px}
- .hdr:before{content:"";position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(255,255,255,.45);z-index:2}
+ .hdr{padding:16px 58px 10px 16px;border-radius:20px 20px 0 0;touch-action:none;cursor:grab}
+ .hdr:after{width:110px;height:110px;top:-58px;right:-38px}
+ .hdr h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hdr p{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
+ .hdr .sheetbtn{display:flex;align-items:center;justify-content:center;position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:2;border:0;background:rgba(255,255,255,.2);border-radius:50%;width:34px;height:34px;padding:0}
+ .hdr .sheetbtn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s}
+ .hdr .sheetbtn.up svg{transform:rotate(180deg)}
+ .hdr:before{content:"";position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.55);z-index:2}
+ #pick{left:10px;right:10px;transform:none;bottom:96px}
  .body{padding:10px 14px 18px}
  .ctrls{top:12px;bottom:auto;right:10px}
  .ctrls button{width:40px;height:40px}

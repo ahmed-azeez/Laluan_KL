@@ -62,7 +62,7 @@ const apply=()=>{raf=0;vp.setAttribute('transform',`translate(${V.x.toFixed(2)} 
 const req=()=>{if(!raf)raf=requestAnimationFrame(apply)};
 const box=()=>wrap.getBoundingClientRect();
 const isMobile=()=>matchMedia('(max-width:860px)').matches;
-function safeArea(){const b=box();let top=0,bottom=b.height;if(isMobile()){const n=$('#nav').getBoundingClientRect();bottom=n.top+24-b.top;if(!$('#panel').classList.contains('off')){const p=$('#panel').getBoundingClientRect();bottom=Math.min(bottom,p.top-b.top)}bottom=Math.max(120,bottom);top=0}return {w:b.width,top,bottom}}
+function safeArea(){const b=box();let top=0,bottom=b.height;if(isMobile()){const n=$('#nav').getBoundingClientRect();bottom=n.top+24-b.top;if(!panel.classList.contains('off'))bottom-=SH.h;if(pick)bottom-=110;bottom=Math.max(120,bottom);top=0}return {w:b.width,top,bottom}}
 let fitS=1;
 function viewFor(x0,y0,x1,y1,pad=40,maxS){const a=safeArea(),h=a.bottom-a.top,w=a.w;
  let s=Math.min((w-2*pad)/(x1-x0),(h-2*pad)/(y1-y0));if(maxS)s=Math.min(s,maxS);s=clampS(s);
@@ -108,7 +108,6 @@ const tip=$('#tip');
 function hover(p){if(matchMedia('(hover:none)').matches)return;const n=nearest(p,16);svg.classList.toggle('hot',!!n);
  if(n){const s=ST[n];tip.textContent=n;tip.style.left=(V.x+s.on[0].x*V.s)+'px';tip.style.top=(V.y+s.on[0].y*V.s-6)+'px';tip.style.display='block'}else tip.style.display='none'}
 svg.addEventListener('pointerleave',()=>{tip.style.display='none'});
-function tap(p){const n=nearest(p);if(n)selectStation(n,false)}
 
 /* ---------- overlay drawing ---------- */
 const TW=4.6;
@@ -194,21 +193,22 @@ function navAnimate(){cancelAnimationFrame(SP.raf);SP.t=performance.now();
   navDraw();SP.raf=requestAnimationFrame(step)};
  SP.raf=requestAnimationFrame(step)}
 const SUBS={route:'Plan a journey',stations:'Find a station',map:'Klang Valley Integrated Rail Map',lines:'Highlight lines',settings:'Settings'};
-function tab(t,open=true){const i=TABS.findIndex(x=>x[0]===t);if(i<0)return;const changed=i!==tabI;tabI=i;
+function tab(t,snap){const i=TABS.findIndex(x=>x[0]===t);if(i<0)return;const changed=i!==tabI;tabI=i;
  navBtns.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-selected',j===i)});
- TABS.forEach(([k])=>$('#t-'+k).hidden=k!==t);$('#hdrSub').textContent=SUBS[t];
+ TABS.forEach(([k])=>$('#t-'+k).hidden=k!==t);
  if(changed)navAnimate();
  if(t==='lines'&&!cur.route)drawLines(cur.lines);if(t==='route'&&cur.route)drawRoute(cur.route);
  if(t==='stations')renderStations();if(t==='map')renderMe();
- $('#pbody').scrollTop=0;layoutSheet(open)}
-navBtns.forEach((b,i)=>b.onclick=()=>{if(i===tabI){if(isMobile()&&TABS[i][0]!=='map')sheet(panel.classList.contains('min'));return}tab(TABS[i][0])});
+ $('#pbody').scrollTop=0;hdrUpdate();
+ if(!snap)snap=t==='route'?(cur.route?'peek':'half'):t==='settings'?'full':'half';layoutSheet(snap)}
+navBtns.forEach((b,i)=>b.onclick=()=>{if(i===tabI){if(isMobile()&&TABS[i][0]!=='map')toggleSheet();return}tab(TABS[i][0])});
 addEventListener('resize',navDraw);
 
 function ac(fieldId,onPick){const f=$(fieldId),inp=f.querySelector('input'),box=f.querySelector('.ac'),clr=f.querySelector('.clr');let items=[],sel=0;
  const render=()=>{items=searchSt(inp.value);if(!items.length&&inp.value.trim()){box.innerHTML='<div class="empty">No station found</div>';box.classList.add('open');return}
   box.innerHTML=items.map((n,i)=>`<div class="o${i===sel?' sel':''}" data-n="${esc(n)}"><span class="nm">${esc(n)}${ST[n].links.length?`<small>Linked to ${ST[n].links.map(esc).join(', ')}</small>`:''}</span>${badges(n)}</div>`).join('');box.classList.toggle('open',items.length>0)};
  inp.addEventListener('input',()=>{sel=0;f.classList.toggle('has',!!inp.value);render()});
- inp.addEventListener('focus',()=>{sheet(true);if(inp.value)render()});
+ inp.addEventListener('focus',()=>{if(isMobile())snapTo('full');if(inp.value)render()});
  inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){sel=Math.min(items.length-1,sel+1);render();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);render();e.preventDefault()}
   else if(e.key==='Enter'&&items[sel]){pick(items[sel])}else if(e.key==='Escape'){box.classList.remove('open')}});
  box.addEventListener('pointerdown',e=>{const o=e.target.closest('.o');if(o){e.preventDefault();pick(o.dataset.n)}});
@@ -221,7 +221,7 @@ const acF=ac('#fromF',n=>{cur.from=n;plan()});
 const acT=ac('#toF',n=>{cur.to=n;plan()});
 $('#swap').onclick=()=>{[cur.from,cur.to]=[cur.to,cur.from];acF.set(cur.from);acT.set(cur.to);plan()};
 
-function selectStation(n,center){cur.sel=n;drawSel(n);tab('stations');showInfo(n);
+function selectStation(n,center){if(pick){pick=null;pickEl.hidden=true}cur.sel=n;drawSel(n);tab('stations','half');showInfo(n);hdrUpdate();
  if(center){const s=ST[n];focusOn(s.x,s.y)}}
 function showInfo(n){const s=ST[n];
  const rows=s.on.map(o=>{const L=o.L,p=L.st[o.i-1],q=L.st[o.i+1];
@@ -244,7 +244,7 @@ $('#clearLines').onclick=()=>{cur.lines.clear();lineList();clearOv();drawSel(cur
 
 const fmtT=m=>m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`;
 function plan(){updateHash();const out=$('#routeOut');
- if(!cur.from||!cur.to){cur.route=null;clearOv();drawSel(cur.sel);out.innerHTML='<p class="hint">Choose a start and destination, or tap any station on the map and pick <b>From here</b> / <b>To here</b>.</p>';return}
+ if(!cur.from||!cur.to){cur.route=null;hdrUpdate();clearOv();drawSel(cur.sel);out.innerHTML='<p class="hint">Choose a start and destination, or tap any station on the map and pick <b>From here</b> / <b>To here</b>.</p>';return}
  if(cur.from===cur.to){cur.route=null;clearOv();out.innerHTML='<p class="hint">Start and destination are the same station.</p>';return}
  const R={};for(const m in MODES)R[m]=route(cur.from,cur.to,m);
  const r=R[cur.mode];if(!r){out.innerHTML='<p class="hint">No route found.</p>';return}
@@ -265,17 +265,78 @@ function plan(){updateHash();const out=$('#routeOut');
  out.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const s=ST[b.dataset.go];focusOn(s.x,s.y)});
  $('#clrRoute').onclick=()=>{cur.from=cur.to=null;acF.set('');acT.set('');plan();fitAll()};
  $('#share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('#share').textContent='Copied ✓'}catch(e){$('#share').textContent='Copy failed'}};
- drawRoute(r);drawSel(null);fitRoute(r)}
+ hdrUpdate();if(isMobile()&&SH.snap==='full'&&TABS[tabI][0]==='route')snapTo('half');drawRoute(r);drawSel(null);fitRoute(r)}
 function updateHash(){try{const h=cur.from&&cur.to?'#from='+encodeURIComponent(cur.from)+'&to='+encodeURIComponent(cur.to)+'&mode='+cur.mode:'';history.replaceState(null,'',location.pathname+location.search+h)}catch(e){}}
 
-/* mobile sheet: on «Map» the panel only shows a small "near you" card (or nothing) so the map stays clear */
-const panel=$('#panel');
-function layoutSheet(open=true){const onMap=TABS[tabI][0]==='map';
- panel.classList.toggle('compact',onMap);panel.classList.toggle('off',isMobile()&&onMap&&!(loc.on&&loc.fix));
- if(!onMap)sheet(open);else{panel.classList.remove('min')}}
-function sheet(open){if(!isMobile())return;panel.classList.toggle('min',!open);$('#sheetBtn').textContent=open?'Hide':'Show'}
-$('#sheetBtn').onclick=()=>{sheet(panel.classList.contains('min'))};
-svg.addEventListener('pointerdown',()=>{if(isMobile()&&!panel.classList.contains('min')&&document.activeElement&&document.activeElement.tagName==='INPUT')document.activeElement.blur()});
+/* ---------- mobile bottom sheet: drag it, or tap its header, between peek / half / full ---------- */
+const panel=$('#panel'),pbody=$('#pbody'),hdr=panel.querySelector('.hdr');
+const SH={h:0,snap:'off',max:0,peek:0,half:0};
+function sheetDims(){const W=wrap.getBoundingClientRect(),N=$('#nav').getBoundingClientRect();
+ const avail=N.top+24-W.top;SH.max=Math.max(240,Math.round(avail-56));SH.peek=Math.min(SH.max,hdr.offsetHeight+82);SH.half=Math.max(SH.peek,Math.min(SH.max,Math.round(avail*.5)));return avail}
+function cardH(){const c=$('#t-map');return Math.min(SH.max,c.scrollHeight+26)}
+function sheetApply(anim=true){
+ if(!isMobile()){panel.style.height=panel.style.transform='';pbody.style.paddingBottom='';panel.classList.remove('off','compact');posPick();return}
+ const onMap=TABS[tabI][0]==='map';
+ panel.classList.toggle('compact',onMap);
+ if(onMap)SH.snap=(loc.on&&loc.fix)?'card':'off';
+ const off=SH.snap==='off';panel.classList.toggle('off',off);sheetDims();
+ SH.h=off?0:SH.snap==='card'?cardH():SH.snap==='full'?SH.max:SH[SH.snap]||SH.peek;
+ panel.classList.toggle('anim',anim);panel.style.height=SH.max+'px';panel.style.transform=`translateY(${SH.max-SH.h}px)`;
+ pbody.style.paddingBottom=(SH.max-SH.h+30)+'px';
+ $('#sheetBtn').classList.toggle('up',SH.snap==='peek');posPick()}
+function snapTo(s,anim=true){if(TABS[tabI][0]==='map')return sheetApply(anim);SH.snap=s;sheetApply(anim)}
+function sheet(open){if(isMobile())snapTo(open?(SH.snap==='full'?'full':'half'):'peek')}
+const toggleSheet=()=>snapTo(SH.snap==='peek'?'half':'peek');
+$('#sheetBtn').onclick=e=>{e.stopPropagation();toggleSheet()};
+// drag: from the header any time, from the content only when it is scrolled to the top and pulled down
+let DR=null;
+function dStart(y,fromBody){if(!isMobile()||panel.classList.contains('compact'))return;DR={y0:y,h0:SH.h,fromBody,on:false,moved:0,pts:[[performance.now(),y]]}}
+function dMove(y,e){if(!DR)return;const dy=y-DR.y0;DR.moved=Math.max(DR.moved,Math.abs(dy));
+ if(!DR.on){if(!DR.fromBody){if(Math.abs(dy)<5)return;DR.on=true}else if(pbody.scrollTop<=0&&dy>8){DR.on=true;DR.y0=y;DR.h0=SH.h}else{if(Math.abs(dy)>8)DR=null;return}}
+ if(e&&e.cancelable)e.preventDefault();panel.classList.remove('anim');
+ let h=DR.h0-(y-DR.y0);if(h>SH.max)h=SH.max+(h-SH.max)*.25;if(h<SH.peek)h=SH.peek-(SH.peek-h)*.35;
+ SH.h=h;panel.style.transform=`translateY(${SH.max-h}px)`;DR.pts.push([performance.now(),y]);if(DR.pts.length>6)DR.pts.shift()}
+function dEnd(){if(!DR)return;const d=DR;DR=null;
+ if(!d.on){if(!d.fromBody&&d.moved<6)toggleSheet();return}
+ const a=d.pts[0],b=d.pts[d.pts.length-1],v=(a[1]-b[1])/Math.max(1,b[0]-a[0]);// px/ms, + = up
+ const S=[['peek',SH.peek],['half',SH.half],['full',SH.max]],h=SH.h+Math.max(-1.5,Math.min(1.5,v))*220;
+ snapTo(S.reduce((b,s)=>Math.abs(s[1]-h)<Math.abs(b[1]-h)?s:b)[0])}
+let lastTouch=0;
+hdr.addEventListener('touchstart',e=>{lastTouch=Date.now();if(e.target.closest('button'))return;dStart(e.touches[0].clientY,false)},{passive:true});
+pbody.addEventListener('touchstart',e=>(lastTouch=Date.now(),dStart)(e.touches[0].clientY,true),{passive:true});
+addEventListener('touchmove',e=>{if(DR)dMove(e.touches[0].clientY,e)},{passive:false});
+addEventListener('touchend',dEnd);addEventListener('touchcancel',dEnd);
+hdr.addEventListener('mousedown',e=>{if(e.target.closest('button')||Date.now()-lastTouch<800)return;dStart(e.clientY,false);
+ const mm=ev=>dMove(ev.clientY,ev),mu=()=>{removeEventListener('mousemove',mm);removeEventListener('mouseup',mu);dEnd()};addEventListener('mousemove',mm);addEventListener('mouseup',mu)});
+addEventListener('resize',()=>sheetApply(false));
+function layoutSheet(snap){if(snap)SH.snap=snap;sheetApply()}
+svg.addEventListener('pointerdown',()=>{if(document.activeElement&&document.activeElement.tagName==='INPUT')document.activeElement.blur()});
+function hdrUpdate(){const t=TABS[tabI][0];let title=SUBS[t],sub='';
+ if(t==='route'){if(cur.route){title=`${cur.route.from} → ${cur.route.to}`;sub=`~${fmtT(cur.route.t)} · ${cur.route.stops} stops · ${cur.route.xf} ${cur.route.xf===1?'change':'changes'}`}else sub='Tap a station, then another, to plan a route'}
+ else if(t==='stations')sub=cur.sel?cur.sel:'Search or pick from the list';
+ else if(t==='lines')sub=cur.lines.size?`${cur.lines.size} highlighted`:'Tap a line to highlight it';
+ else if(t==='settings')sub='Location, routes and map';
+ const mob=isMobile();$('#hdrTitle').textContent=mob?title:'Laluan KL';$('#hdrSub').textContent=mob?sub:(t==='map'?'Klang Valley Integrated Rail Map':SUBS[t])}
+
+/* ---------- tap a station, then another, to see the route ---------- */
+let pick=null;const pickEl=$('#pick');
+function posPick(){if(!pickEl)return;pickEl.style.bottom=isMobile()?(($('#nav').offsetHeight-24)+(panel.classList.contains('off')?0:SH.h)+10)+'px':''}
+function clearPick(){pick=null;pickEl.hidden=true;if(cur.sel&&!$('#t-stations').hidden){}else{cur.sel=null;drawSel(null)}}
+function showPick(n){pick=n;cur.sel=n;drawSel(n);const s=ST[n];
+ pickEl.innerHTML=`<div class="pk-top"><div class="pk-n"><b>${esc(n)}</b><small>Tap another station to see the route</small></div>${badges(n)}<button class="pk-x" aria-label="Close">×</button></div>
+ <div class="row"><button class="btn pri" data-a="from">From here</button><button class="btn pri" data-a="to" style="background:#dc1e36">To here</button><button class="btn sec" data-a="info">Details</button></div>`;
+ pickEl.hidden=false;if(isMobile()&&SH.snap!=='peek'&&TABS[tabI][0]!=='map')snapTo('peek');posPick()}
+pickEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=pick;
+ if(b.classList.contains('pk-x')){clearPick();return}
+ const a=b.dataset.a;pickEl.hidden=true;pick=null;
+ if(a==='info'){selectStation(n,false);return}
+ if(a==='from'){cur.from=n;acF.set(n)}else{cur.to=n;acT.set(n)}
+ tab('route',cur.from&&cur.to?'peek':'half');plan()});
+function tap(p){const n=nearest(p);
+ if(!n){if(pick)clearPick();return}
+ if(pick&&pick!==n){const a=pick;pick=null;pickEl.hidden=true;cur.sel=null;cur.from=a;cur.to=n;acF.set(a);acT.set(n);tab('route','peek');plan();return}
+ if(pick===n){clearPick();return}
+ showPick(n)}
 
 /* ---------- station lists ---------- */
 const fmtD=m=>m<950?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<9500?1:0)} km`;
@@ -400,5 +461,5 @@ requestAnimationFrame(()=>{navDraw();fitAll(false);
  if(f&&ST[f]&&t&&ST[t]){cur.from=f;cur.to=t;acF.set(f);acT.set(t);tab('route');plan()}
  if(SET.gps)setGps(true,false);else gpsUI()});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
-window.__KL={ST,LINES,route,project,onPos,tab,loc};
+window.__KL={ST,LINES,route,project,onPos,tab,loc,SH};
 })();
