@@ -100,6 +100,7 @@ $('#zout').onclick=()=>{const a=safeArea();const ns=clampS(V.s/1.6),f=ns/V.s,cx=
 $('#zfit').onclick=()=>{if(cur.route)fitRoute(cur.route);else fitAll()};
 addEventListener('resize',()=>{const b=box();fitS=Math.min(b.width/MAP.w,b.height/MAP.h)});
 
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 /* hit-testing */
 const MK=[];NAMES.forEach(n=>ST[n].on.forEach(o=>MK.push({n,x:o.x,y:o.y})));
 function nearest(p,rpx=20){const m=toMap(p.x,p.y),r=Math.max(9,rpx/V.s);let best=null,bd=r;
@@ -161,6 +162,8 @@ const ICONS={
  settings:['M6 4v5M6 13v7M12 4v2M12 10v10M18 4v10M18 18v2','M6 9a2 2 0 1 0 0 4a2 2 0 1 0 0-4z','M12 6a2 2 0 1 0 0 4a2 2 0 1 0 0-4z','M18 14a2 2 0 1 0 0 4a2 2 0 1 0 0-4z']};
 const TABS=[['route','Route'],['stations','Stations'],['map','Map'],['lines','Lines'],['settings','Settings']];
 const HOME=2;
+const NATIVE_=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());let histPushed=false,fromPop=false;
+addEventListener('popstate',()=>{if(NATIVE_||!histPushed)return;histPushed=false;fromPop=true;if(pick){pick=null;pickEl.hidden=true}tab('map');fromPop=false});
 const icon=k=>ICONS[k].map(d=>`<path d="${d}"/>`).join('');
 const navrow=$('#navrow'),navpath=$('#navpath'),bubble=$('#bubble'),bubbleIc=$('#bubbleIc');
 navrow.innerHTML=TABS.map(([k,l],i)=>`<button role="tab" data-i="${i}" aria-label="${l}"><svg viewBox="0 0 24 24">${icon(k)}</svg><span>${l}</span></button>`).join('');
@@ -197,6 +200,7 @@ function tab(t,snap){const i=TABS.findIndex(x=>x[0]===t);if(i<0)return;const cha
  navBtns.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-selected',j===i)});
  TABS.forEach(([k])=>$('#t-'+k).hidden=k!==t);
  if(changed)navAnimate();
+ if(changed&&!NATIVE_){try{if(i!==HOME&&!histPushed){history.pushState({klTab:1},'',location.href);histPushed=true}else if(i===HOME&&histPushed&&!fromPop){histPushed=false;history.back()}}catch(e){}}
  if(t==='lines'&&!cur.route)drawLines(cur.lines);if(t==='route'&&cur.route)drawRoute(cur.route);
  if(t==='stations')renderStations();if(t==='map')renderMe();
  $('#pbody').scrollTop=0;hdrUpdate();
